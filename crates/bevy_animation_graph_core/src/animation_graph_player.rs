@@ -31,6 +31,7 @@ use crate::{
     ragdoll::{bone_mapping::RagdollBoneMap, definition::Ragdoll, spawning::SpawnedRagdoll},
     skeleton::Skeleton,
     space_conversion::SpaceConversionContext,
+    systems::EntityMapMember,
 };
 
 #[derive(Default, Reflect, Clone, Copy)]
@@ -87,6 +88,8 @@ pub struct AnimationGraphPlayer {
     #[reflect(ignore)]
     pub(crate) debug_draw_custom: Vec<CustomRelativeDrawCommand>,
     pub(crate) entity_map: HashMap<BoneId, Entity>,
+    #[reflect(ignore)]
+    pub(crate) entity_map_members: Vec<EntityMapMember>,
     pub(crate) queued_events: EventQueue,
     pub(crate) outputs: HashMap<PinId, DataValue>,
 

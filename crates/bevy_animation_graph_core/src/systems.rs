@@ -104,7 +104,27 @@ fn extract_delta(
     }
 }
 
-fn build_entity_map(root_entity: Entity, resources: &SystemResources) -> HashMap<BoneId, Entity> {
+pub(crate) struct EntityMapMember {
+    entity: Entity,
+    name: Option<Name>,
+    children: Option<Vec<Entity>>,
+}
+
+impl EntityMapMember {
+    fn matches(&self, resources: &SystemResources) -> bool {
+        let name = resources.names_query.get(self.entity).ok();
+        name == self.name.as_ref()
+            && (name.is_none()
+                || resources.children_query.get(self.entity).ok().map(|c| &c[..])
+                    == self.children.as_deref())
+    }
+}
+
+fn build_entity_map(
+    root_entity: Entity,
+    resources: &SystemResources,
+    members: &mut Vec<EntityMapMember>,
+) -> HashMap<BoneId, Entity> {
     let mut entity_map = HashMap::default();
 
     let root_name = resources.names_query.get(root_entity).unwrap();
@@ -115,6 +135,11 @@ fn build_entity_map(root_entity: Entity, resources: &SystemResources) -> HashMap
     entity_map.insert(root_path.id(), root_entity);
 
     let root_children = resources.children_query.get(root_entity).unwrap();
+    members.push(EntityMapMember {
+        entity: root_entity,
+        name: Some(root_name.clone()),
+        children: Some(root_children.to_vec()),
+    });
 
     let mut queue: VecDeque<(Entity, EntityPath)> = VecDeque::new();
 
@@ -124,13 +149,20 @@ fn build_entity_map(root_entity: Entity, resources: &SystemResources) -> HashMap
 
     while !queue.is_empty() {
         let (entity, parent_path) = queue.pop_front().unwrap();
-        let Ok(name) = resources.names_query.get(entity) else {
+        let name = resources.names_query.get(entity).ok();
+        let children = name.and_then(|_| resources.children_query.get(entity).ok());
+        members.push(EntityMapMember {
+            entity,
+            name: name.cloned(),
+            children: children.map(|children| children.to_vec()),
+        });
+        let Some(name) = name else {
             continue;
         };
         let path = parent_path.child(name.clone());
         entity_map.insert(path.id(), entity);
 
-        if let Ok(children) = resources.children_query.get(entity) {
+        if let Some(children) = children {
             for child in children {
                 queue.push_back((*child, path.clone()));
             }
@@ -138,6 +170,18 @@ fn build_entity_map(root_entity: Entity, resources: &SystemResources) -> HashMap
     }
 
     entity_map
+}
+
+fn refresh_entity_map(root: Entity, player: &mut AnimationGraphPlayer, resources: &SystemResources) {
+    let members = &mut player.entity_map_members;
+    // The original queries see renames, filtering, and child order at the point of evaluation.
+    if members.first().is_some_and(|member| member.entity == root)
+        && members.iter().all(|member| member.matches(resources))
+    {
+        return;
+    }
+    members.clear();
+    player.entity_map = build_entity_map(root, resources, members);
 }
 
 /// System that will play all animations, using any entity with a [`AnimationGraphPlayer`]
@@ -176,11 +220,10 @@ pub fn run_animation_player(
 ) {
     let _run_animation_player_span = info_span!("run_animation_player").entered();
 
-    // The entity map is updated regardless of animation type.
-    // Important as the entity map is relied upon for e.g. debug bone drawing
+    // Debug bone drawing and physics also need the map when the player holds a pose.
     {
         let _entity_map_span = info_span!("build_entity_map").entered();
-        player.entity_map = build_entity_map(root, system_resources);
+        refresh_entity_map(root, &mut player, system_resources);
     }
 
     if !player.animation.is_graph() {
