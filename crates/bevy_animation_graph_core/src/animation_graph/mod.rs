@@ -21,6 +21,7 @@ use crate::{
         graph_context_arena::GraphContextArena,
         io_env::{EmptyIoEnv, GraphIoEnv},
         new_context::GraphContext,
+        node_caches::CachedOutput,
         spec_context::{GraphSpec, SpecResources},
         system_resources::SystemResources,
     },
@@ -695,8 +696,37 @@ impl AnimationGraph {
     pub fn get_data(
         &self,
         target_pin: TargetPin,
-        mut ctx: GraphContext,
+        ctx: GraphContext,
     ) -> Result<DataValue, GraphError> {
+        self.read_data(
+            target_pin,
+            ctx,
+            |value| (**value).clone(),
+            std::convert::identity,
+        )
+    }
+
+    /// Evaluates the output if needed and retains the cached value for forwarding.
+    pub fn get_cached_data(
+        &self,
+        target_pin: TargetPin,
+        ctx: GraphContext,
+    ) -> Result<CachedOutput, GraphError> {
+        self.read_data(target_pin, ctx, CachedOutput::clone, CachedOutput::from)
+    }
+
+    /// Evaluates the output and validates its availability without taking a copy.
+    pub fn ensure_data(&self, target_pin: TargetPin, ctx: GraphContext) -> Result<(), GraphError> {
+        self.read_data(target_pin, ctx, |_| (), drop)
+    }
+
+    fn read_data<T>(
+        &self,
+        target_pin: TargetPin,
+        mut ctx: GraphContext,
+        cached: impl FnOnce(&CachedOutput) -> T,
+        input: impl FnOnce(DataValue) -> T,
+    ) -> Result<T, GraphError> {
         // Get source pin
         let Some(source_pin) = self.edges_inverted.get(&target_pin) else {
             return Err(GraphError::MissingEdgeToTarget(target_pin));
@@ -712,8 +742,8 @@ impl AnimationGraph {
                 }
 
                 ctx.node_caches()
-                    .get_output_data_ref(*node_id, key, node_pin)
-                    .cloned()
+                    .get_cached_output(*node_id, key, node_pin)
+                    .map(cached)
                     .ok_or_else(|| GraphError::OutputMissing {
                         graph: ctx.context_id,
                         node: *node_id,
@@ -723,7 +753,8 @@ impl AnimationGraph {
             SourcePin::InputData(graph_input_pin) => ctx
                 .io
                 .get_data_back(graph_input_pin.clone(), ctx.clone())
-                .or_else(|e| self.default_data.get(graph_input_pin).cloned().ok_or(e))?,
+                .or_else(|e| self.default_data.get(graph_input_pin).cloned().ok_or(e))
+                .map(input)?,
             SourcePin::NodeTime(_) => {
                 // TODO: Make a graph error
                 panic!("Incompatible pins connected: {source_pin:?} --> {target_pin:?}")

@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{ops::Deref, sync::Arc};
 
 use bevy::{
     platform::collections::{Equivalent, HashMap, HashSet},
@@ -15,7 +15,7 @@ use crate::{
 
 #[derive(Reflect, Clone, Default, Debug)]
 pub struct NodeCache {
-    pub output_data: HashMap<(StateKey, PinId), DataValue>,
+    output_data: HashMap<(StateKey, PinId), CachedOutput>,
     /// Time update coming from the "output time" pin. Perhaps should be called "input time
     /// update".
     pub output_time_update: HashMap<StateKey, TimeUpdate>,
@@ -26,6 +26,34 @@ pub struct NodeCache {
     pub update_started: HashSet<StateKey>,
     /// Whether the node update is completed
     pub updated: HashSet<StateKey>,
+}
+
+/// An immutable node output that can be forwarded without copying its pose.
+#[derive(Reflect, Clone, Debug)]
+pub enum CachedOutput {
+    Inline(DataValue),
+    Shared(Arc<DataValue>),
+}
+
+impl From<DataValue> for CachedOutput {
+    fn from(value: DataValue) -> Self {
+        if matches!(value, DataValue::Pose(_)) {
+            Self::Shared(Arc::new(value))
+        } else {
+            Self::Inline(value)
+        }
+    }
+}
+
+impl Deref for CachedOutput {
+    type Target = DataValue;
+
+    fn deref(&self) -> &Self::Target {
+        match self {
+            Self::Inline(value) => value,
+            Self::Shared(value) => value,
+        }
+    }
 }
 
 #[derive(Reflect, Clone, Default, Debug)]
@@ -72,12 +100,25 @@ impl NodeCaches {
         key: StateKey,
         pin: &str,
     ) -> Option<&DataValue> {
+        self.get_cached_output(node_id, key, pin).map(Deref::deref)
+    }
+
+    pub fn get_cached_output(
+        &self,
+        node_id: NodeId,
+        key: StateKey,
+        pin: &str,
+    ) -> Option<&CachedOutput> {
         self.caches
             .get(&node_id)
             .and_then(|c| c.output_data.get(&PinLookup(key, pin)))
     }
 
     pub fn set_output_data(&mut self, node_id: NodeId, key: StateKey, pin: PinId, data: DataValue) {
+        self.set_cached_output(node_id, key, pin, data.into());
+    }
+
+    pub fn set_cached_output(&mut self, node_id: NodeId, key: StateKey, pin: PinId, data: CachedOutput) {
         self.cache_mut(node_id).output_data.insert((key, pin), data);
     }
 
@@ -163,7 +204,7 @@ impl NodeCaches {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::pose::{BonePose, Pose};
+    use crate::pose::{BonePose, Pose, RootMotionDelta};
 
     #[test]
     fn borrowed_pin_keys_distinguish_states_and_pins() {
@@ -191,29 +232,61 @@ mod tests {
     }
 
     #[test]
-    fn snapshot_shares_cached_pose_until_the_node_changes() {
+    fn cached_pose_aliases_and_snapshots_isolate_changes() {
         let node = NodeId::default();
         let key = StateKey::Default;
         let pin = "pose".to_owned();
-        let mut pose = Pose::default();
+        let mut pose = Pose {
+            root_motion: Some(RootMotionDelta {
+                translation: bevy::math::Vec3::X,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
         pose.add_bone(BonePose::default(), Default::default());
         let mut caches = NodeCaches::default();
         caches.set_output_data(node, key, pin.clone(), pose.into());
-        let mut snapshot = caches.clone();
-        let pose_values = |caches: &NodeCaches| {
-            let DataValue::Pose(pose) = &caches.caches[&node].output_data[&(key, pin.clone())]
-            else {
-                panic!("cached value is not a pose");
-            };
-            pose.bones.as_ptr()
+        let alias = caches.get_cached_output(node, key, &pin).unwrap().clone();
+        caches.set_cached_output(node, key, "Pose".into(), alias);
+        let bone_storage = |cache: &NodeCaches, pin| {
+            cache
+                .get_output_data_ref(node, key, pin)
+                .unwrap()
+                .as_pose()
+                .unwrap()
+                .bones
+                .as_ptr()
         };
+        assert_eq!(
+            bone_storage(&caches, "Pose"),
+            bone_storage(&caches, &pin),
+        );
+        let mut writer = caches
+            .get_output_data(node, key, pin.clone())
+            .unwrap()
+            .into_pose()
+            .unwrap();
+        writer.bones[0].translation = Some(bevy::math::Vec3::ONE);
+        writer.root_motion.as_mut().unwrap().translation = bevy::math::Vec3::Y;
+        let aliased_pose = caches
+            .get_output_data_ref(node, key, "Pose")
+            .unwrap()
+            .as_pose()
+            .unwrap();
+        assert_eq!(aliased_pose.bones[0].translation, None);
+        assert_eq!(
+            aliased_pose.root_motion.as_ref().unwrap().translation,
+            bevy::math::Vec3::X,
+        );
+        let mut snapshot = caches.clone();
+        let pose_values = |caches: &NodeCaches| bone_storage(caches, &pin);
         assert_eq!(
             pose_values(&snapshot),
             pose_values(&caches),
             "snapshot copied unread pose"
         );
         snapshot.set_duration(node, key, Some(2.0));
-        assert_ne!(pose_values(&snapshot), pose_values(&caches));
+        assert_eq!(pose_values(&snapshot), pose_values(&caches));
         assert!(caches.get_duration(node, key).is_err());
         assert_eq!(snapshot.get_duration(node, key).unwrap(), Some(2.0));
         snapshot.set_output_data(
@@ -226,6 +299,7 @@ mod tests {
             }
             .into(),
         );
+        assert_ne!(pose_values(&snapshot), pose_values(&caches));
         assert_eq!(
             snapshot
                 .get_output_data(node, key, pin.clone())
