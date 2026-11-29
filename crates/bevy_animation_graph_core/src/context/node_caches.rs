@@ -15,7 +15,7 @@ use crate::{
 
 #[derive(Reflect, Clone, Default, Debug)]
 pub struct NodeCache {
-    output_data: HashMap<(StateKey, PinId), CachedOutput>,
+    output_data: CachedOutputs,
     /// Time update coming from the "output time" pin. Perhaps should be called "input time
     /// update".
     pub output_time_update: HashMap<StateKey, TimeUpdate>,
@@ -67,6 +67,43 @@ struct PinLookup<'a>(StateKey, &'a str);
 impl Equivalent<(StateKey, PinId)> for PinLookup<'_> {
     fn equivalent(&self, other: &(StateKey, PinId)) -> bool {
         self.0 == other.0 && self.1 == other.1.as_str()
+    }
+}
+
+#[derive(Reflect, Clone, Default, Debug)]
+enum CachedOutputs {
+    #[default]
+    Empty,
+    One((StateKey, PinId), CachedOutput),
+    Table(HashMap<(StateKey, PinId), CachedOutput>),
+}
+
+impl CachedOutputs {
+    fn get(&self, lookup: &PinLookup<'_>) -> Option<&CachedOutput> {
+        match self {
+            Self::Empty => None,
+            Self::One(key, value) => lookup.equivalent(key).then_some(value),
+            Self::Table(table) => table.get(lookup),
+        }
+    }
+
+    fn insert(&mut self, key: (StateKey, PinId), value: CachedOutput) {
+        match self {
+            Self::Empty => *self = Self::One(key, value),
+            Self::One(existing, output) if *existing == key => *output = value,
+            Self::Table(table) => {
+                table.insert(key, value);
+            }
+            Self::One(..) => {
+                let Self::One(old_key, old_value) = std::mem::take(self) else {
+                    unreachable!();
+                };
+                let mut table = HashMap::new();
+                table.insert(old_key, old_value);
+                table.insert(key, value);
+                *self = Self::Table(table);
+            }
+        }
     }
 }
 
@@ -205,6 +242,56 @@ impl NodeCaches {
 mod tests {
     use super::*;
     use crate::pose::{BonePose, Pose, RootMotionDelta};
+
+    #[test]
+    fn first_output_survives_overwrite_upgrade_and_snapshot() {
+        let node = NodeId::default();
+        let key = StateKey::Default;
+        let temporary = StateKey::Temporary(uuid::Uuid::nil());
+        let mut cache = NodeCaches::default();
+        cache.set_output_data(node, key, "pose".into(), DataValue::F32(1.0));
+        assert!(matches!(
+            &cache.caches[&node].output_data,
+            CachedOutputs::One(..)
+        ));
+        let snapshot = cache.clone();
+
+        cache.set_output_data(node, key, "pose".into(), DataValue::F32(2.0));
+        assert!(matches!(
+            &cache.caches[&node].output_data,
+            CachedOutputs::One(..)
+        ));
+        cache.set_output_data(node, temporary, "pose".into(), DataValue::F32(3.0));
+        cache.set_output_data(node, key, "Pose".into(), DataValue::F32(4.0));
+        assert!(matches!(
+            &cache.caches[&node].output_data,
+            CachedOutputs::Table(..)
+        ));
+        assert_eq!(
+            cache.get_output_data_ref(node, key, "pose"),
+            Some(&DataValue::F32(2.0))
+        );
+        assert_eq!(
+            cache.get_output_data_ref(node, temporary, "pose"),
+            Some(&DataValue::F32(3.0))
+        );
+        assert_eq!(
+            cache.get_output_data_ref(node, key, "Pose"),
+            Some(&DataValue::F32(4.0))
+        );
+        assert_eq!(
+            snapshot.get_output_data_ref(node, key, "pose"),
+            Some(&DataValue::F32(1.0))
+        );
+        assert!(
+            snapshot
+                .get_output_data_ref(node, temporary, "pose")
+                .is_none()
+        );
+
+        cache.next_frame();
+        assert!(cache.get_output_data_ref(node, key, "pose").is_none());
+    }
 
     #[test]
     fn borrowed_pin_keys_distinguish_states_and_pins() {
