@@ -1,6 +1,9 @@
 use bevy::prelude::*;
 
-use crate::{edge_data::bone_mask::BoneMask, pose::Pose};
+use crate::{
+    edge_data::bone_mask::BoneMask,
+    pose::{BoneId, Pose},
+};
 
 pub trait InterpolateLinear {
     fn interpolate_linear(&self, other: &Self, f: f32) -> Self;
@@ -22,8 +25,18 @@ pub struct LinearInterpolator {
 
 impl LinearInterpolator {
     pub fn interpolate_pose(&self, base: &mut Pose, overlay: &Pose, f: f32) {
+        Self::interpolate_pose_with_weights(base, overlay, f, |bone| self.bone_mask.bone_weight(bone));
+    }
+
+    /// Interpolates with a caller's current per-bone weights.
+    pub fn interpolate_pose_with_weights(
+        base: &mut Pose,
+        overlay: &Pose,
+        f: f32,
+        bone_weight: impl Fn(&BoneId) -> f32,
+    ) {
         for (bone_id, bone_index) in overlay.paths.iter() {
-            let bone_weight = self.bone_mask.bone_weight(bone_id);
+            let bone_weight = bone_weight(bone_id);
             if bone_weight == 0. {
                 continue;
             }
