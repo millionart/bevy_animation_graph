@@ -5,7 +5,7 @@ use bevy::{
     color::{Color, palettes::css::WHITE},
     ecs::prelude::*,
     gizmos::gizmos::Gizmos,
-    platform::collections::HashMap,
+    platform::collections::{HashMap, hash_map::EntryRef},
     reflect::prelude::*,
     transform::components::Transform,
 };
@@ -102,6 +102,22 @@ pub struct AnimationGraphPlayer {
     error: Option<GraphError>,
 }
 
+#[test]
+fn borrowed_input_updates_keep_the_key_and_match_owned_writes() {
+    let mut control = AnimationGraphPlayer::default();
+    let mut candidate = AnimationGraphPlayer::default();
+    for name in ["stance.crouch", "stride.速度", "rotation.yaw"] {
+        control.set_global_input_data(name, false);
+        candidate.set_global_input_data_ref(name, false);
+    }
+    let key = candidate.global_input_data.get_key_value("stride.速度").unwrap().0.as_ptr();
+    control.set_global_input_data("stride.速度", 0.75_f32);
+    candidate.set_global_input_data_ref("stride.速度", 0.75_f32);
+    assert_eq!(control.global_input_data, candidate.global_input_data);
+    assert!(control.global_input_data.keys().eq(candidate.global_input_data.keys()));
+    assert_eq!(key, candidate.global_input_data.get_key_value("stride.速度").unwrap().0.as_ptr());
+}
+
 impl AnimationGraphPlayer {
     pub const USER_EVENTS: &'static str = "user_events";
 
@@ -160,6 +176,19 @@ impl AnimationGraphPlayer {
     ) {
         self.global_input_data
             .insert(input_pin.into(), value.into());
+    }
+
+    /// Sets an input using its existing key when the name is already present.
+    pub fn set_global_input_data_ref(&mut self, input_pin: &str, value: impl Into<DataValue>) {
+        let value = value.into();
+        match self.global_input_data.entry_ref(input_pin) {
+            EntryRef::Occupied(mut entry) => {
+                entry.insert(value);
+            }
+            EntryRef::Vacant(entry) => {
+                entry.insert(value);
+            }
+        }
     }
 
     /// Return an input parameter for the animation graph
