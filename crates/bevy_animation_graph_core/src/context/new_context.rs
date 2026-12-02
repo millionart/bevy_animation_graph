@@ -12,7 +12,7 @@ use crate::{
             GraphContextArena, GraphContextArenaRef, GraphContextId, SubContextId,
         },
         io_env::{GraphIoEnv, GraphIoEnvBox},
-        node_caches::NodeCaches,
+        node_caches::{CachedOutput, NodeCaches},
         node_states::{GraphStateType, NodeStates, StateKey},
         pose_fallback::PoseFallbackContext,
         system_resources::SystemResources,
@@ -190,6 +190,22 @@ impl<'a> NodeContext<'a> {
             .get_data(target_pin, self.graph_context.clone())
     }
 
+    /// Retains an input value for read-only use or forwarding into another node output.
+    pub fn cached_data_back(&self, pin_id: impl Into<PinId>) -> Result<CachedOutput, GraphError> {
+        let target_pin = TargetPin::NodeData(self.node_id, pin_id.into());
+        self.graph_context
+            .graph
+            .get_cached_data(target_pin, self.graph_context.clone())
+    }
+
+    /// Evaluates an input and checks it exists without retrieving the value.
+    pub fn ensure_input_data(&self, pin_id: impl Into<PinId>) -> Result<(), GraphError> {
+        let target_pin = TargetPin::NodeData(self.node_id, pin_id.into());
+        self.graph_context
+            .graph
+            .ensure_data(target_pin, self.graph_context.clone())
+    }
+
     /// Sets the output value at the given pin for the current node. It's up to the caller to
     /// verify the types are correct, or suffer the consequences.
     pub fn set_data_fwd(&mut self, pin_id: impl Into<PinId>, data: impl Into<DataValue>) {
@@ -198,6 +214,15 @@ impl<'a> NodeContext<'a> {
             .context_mut()
             .node_caches
             .set_output_data(self.node_id, key, pin_id.into(), data.into());
+    }
+
+    /// Publishes a cached output under this node's pin without copying its pose.
+    pub fn set_cached_data_fwd(&mut self, pin_id: impl Into<PinId>, data: CachedOutput) {
+        let key = self.graph_context.state_key;
+        self.graph_context
+            .context_mut()
+            .node_caches
+            .set_cached_output(self.node_id, key, pin_id.into(), data);
     }
 
     /// Request the duration of an input pose pin.
