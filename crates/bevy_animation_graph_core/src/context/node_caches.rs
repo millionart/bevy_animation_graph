@@ -14,8 +14,8 @@ use crate::{
 };
 
 #[derive(Reflect, Clone, Default, Debug)]
-pub struct NodeCache {
-    output_data: CachedOutputs,
+pub struct NodeCache<Outputs = HashMap<(StateKey, PinId), DataValue>> {
+    pub output_data: Outputs,
     /// Time update coming from the "output time" pin. Perhaps should be called "input time
     /// update".
     pub output_time_update: HashMap<StateKey, TimeUpdate>,
@@ -56,9 +56,12 @@ impl Deref for CachedOutput {
     }
 }
 
+#[doc(hidden)]
+pub type StoredNodeCache = NodeCache<CachedOutputs>;
+
 #[derive(Reflect, Clone, Default, Debug)]
 pub struct NodeCaches {
-    caches: HashMap<NodeId, Arc<NodeCache>>,
+    caches: HashMap<NodeId, Arc<StoredNodeCache>>,
 }
 
 #[derive(Hash)]
@@ -70,8 +73,9 @@ impl Equivalent<(StateKey, PinId)> for PinLookup<'_> {
     }
 }
 
+#[doc(hidden)]
 #[derive(Reflect, Clone, Default, Debug)]
-enum CachedOutputs {
+pub enum CachedOutputs {
     #[default]
     Empty,
     One((StateKey, PinId), CachedOutput),
@@ -233,7 +237,7 @@ impl NodeCaches {
         self.cache_mut(node_id).update_started.insert(key);
     }
 
-    fn cache_mut(&mut self, node_id: NodeId) -> &mut NodeCache {
+    fn cache_mut(&mut self, node_id: NodeId) -> &mut StoredNodeCache {
         Arc::make_mut(self.caches.entry(node_id).or_default())
     }
 }
