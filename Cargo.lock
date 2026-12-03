@@ -773,27 +773,9 @@ version = "0.11.0"
 dependencies = [
  "avian3d",
  "bevy",
- "bevy_animation_graph_builtin_nodes 0.11.0",
- "bevy_animation_graph_core 0.11.0",
- "bevy_animation_graph_proc_macros 0.11.0",
- "indexmap",
- "regex",
- "ron 0.10.1",
- "serde",
- "thiserror 1.0.69",
- "uuid",
-]
-
-[[package]]
-name = "bevy_animation_graph"
-version = "0.11.0"
-source = "git+https://github.com/millionart/bevy_animation_graph?rev=8f181283d13f713929ad73bd95274975d8a537c1#8f181283d13f713929ad73bd95274975d8a537c1"
-dependencies = [
- "avian3d",
- "bevy",
- "bevy_animation_graph_builtin_nodes 0.11.0 (git+https://github.com/millionart/bevy_animation_graph?rev=8f181283d13f713929ad73bd95274975d8a537c1)",
- "bevy_animation_graph_core 0.11.0 (git+https://github.com/millionart/bevy_animation_graph?rev=8f181283d13f713929ad73bd95274975d8a537c1)",
- "bevy_animation_graph_proc_macros 0.11.0 (git+https://github.com/millionart/bevy_animation_graph?rev=8f181283d13f713929ad73bd95274975d8a537c1)",
+ "bevy_animation_graph_builtin_nodes",
+ "bevy_animation_graph_core",
+ "bevy_animation_graph_proc_macros",
  "indexmap",
  "regex",
  "ron 0.10.1",
@@ -808,25 +790,8 @@ version = "0.11.0"
 dependencies = [
  "avian3d",
  "bevy",
- "bevy_animation_graph_core 0.11.0",
- "bevy_animation_graph_proc_macros 0.11.0",
- "indexmap",
- "regex",
- "ron 0.10.1",
- "serde",
- "thiserror 1.0.69",
- "uuid",
-]
-
-[[package]]
-name = "bevy_animation_graph_builtin_nodes"
-version = "0.11.0"
-source = "git+https://github.com/millionart/bevy_animation_graph?rev=8f181283d13f713929ad73bd95274975d8a537c1#8f181283d13f713929ad73bd95274975d8a537c1"
-dependencies = [
- "avian3d",
- "bevy",
- "bevy_animation_graph_core 0.11.0 (git+https://github.com/millionart/bevy_animation_graph?rev=8f181283d13f713929ad73bd95274975d8a537c1)",
- "bevy_animation_graph_proc_macros 0.11.0 (git+https://github.com/millionart/bevy_animation_graph?rev=8f181283d13f713929ad73bd95274975d8a537c1)",
+ "bevy_animation_graph_core",
+ "bevy_animation_graph_proc_macros",
  "indexmap",
  "regex",
  "ron 0.10.1",
@@ -841,23 +806,7 @@ version = "0.11.0"
 dependencies = [
  "avian3d",
  "bevy",
- "bevy_animation_graph_proc_macros 0.11.0",
- "indexmap",
- "regex",
- "ron 0.10.1",
- "serde",
- "thiserror 1.0.69",
- "uuid",
-]
-
-[[package]]
-name = "bevy_animation_graph_core"
-version = "0.11.0"
-source = "git+https://github.com/millionart/bevy_animation_graph?rev=8f181283d13f713929ad73bd95274975d8a537c1#8f181283d13f713929ad73bd95274975d8a537c1"
-dependencies = [
- "avian3d",
- "bevy",
- "bevy_animation_graph_proc_macros 0.11.0 (git+https://github.com/millionart/bevy_animation_graph?rev=8f181283d13f713929ad73bd95274975d8a537c1)",
+ "bevy_animation_graph_proc_macros",
  "indexmap",
  "regex",
  "ron 0.10.1",
@@ -873,7 +822,7 @@ dependencies = [
  "avian3d",
  "bevy",
  "bevy-inspector-egui",
- "bevy_animation_graph 0.11.0",
+ "bevy_animation_graph",
  "bevy_egui",
  "bitflags 2.13.2",
  "clap",
@@ -894,15 +843,6 @@ dependencies = [
 [[package]]
 name = "bevy_animation_graph_proc_macros"
 version = "0.11.0"
-dependencies = [
- "quote",
- "syn 2.0.119",
-]
-
-[[package]]
-name = "bevy_animation_graph_proc_macros"
-version = "0.11.0"
-source = "git+https://github.com/millionart/bevy_animation_graph?rev=8f181283d13f713929ad73bd95274975d8a537c1#8f181283d13f713929ad73bd95274975d8a537c1"
 dependencies = [
  "quote",
  "syn 2.0.119",
@@ -3504,7 +3444,7 @@ name = "editor_as_a_plugin"
 version = "0.0.0"
 dependencies = [
  "bevy",
- "bevy_animation_graph 0.11.0",
+ "bevy_animation_graph",
  "bevy_animation_graph_editor",
  "rand 0.10.4",
 ]
@@ -4535,7 +4475,7 @@ name = "human"
 version = "0.0.0"
 dependencies = [
  "bevy",
- "bevy_animation_graph 0.11.0",
+ "bevy_animation_graph",
 ]
 
 [[package]]
@@ -4543,7 +4483,7 @@ name = "human_fsm"
 version = "0.0.0"
 dependencies = [
  "bevy",
- "bevy_animation_graph 0.11.0",
+ "bevy_animation_graph",
 ]
 
 [[package]]
@@ -4551,7 +4491,7 @@ name = "human_ik"
 version = "0.0.0"
 dependencies = [
  "bevy",
- "bevy_animation_graph 0.11.0",
+ "bevy_animation_graph",
 ]
 
 [[package]]
@@ -4561,7 +4501,7 @@ dependencies = [
  "avian3d",
  "bevy",
  "bevy-inspector-egui",
- "bevy_animation_graph 0.11.0",
+ "bevy_animation_graph",
  "rand 0.10.4",
  "serde",
 ]
@@ -4938,31 +4878,6 @@ dependencies = [
  "jackdaw_scene_types",
  "lucide-icons",
  "serde",
-]
-
-[[package]]
-name = "jackdaw_animation_graph_editor"
-version = "0.11.0"
-dependencies = [
- "avian3d",
- "bevy",
- "bevy-inspector-egui",
- "bevy_animation_graph 0.11.0 (git+https://github.com/millionart/bevy_animation_graph?rev=8f181283d13f713929ad73bd95274975d8a537c1)",
- "bevy_egui",
- "bitflags 2.13.2",
- "clap",
- "derivative",
- "egui",
- "egui-notify",
- "egui_dock",
- "egui_extras",
- "jackdaw_editor_core",
- "jackdaw_extension",
- "rand 0.10.4",
- "rfd 0.17.2",
- "ron 0.10.1",
- "serde",
- "uuid",
 ]
 
 [[package]]
@@ -5954,7 +5869,7 @@ version = "0.0.0"
 dependencies = [
  "argh",
  "bevy",
- "bevy_animation_graph 0.11.0",
+ "bevy_animation_graph",
 ]
 
 [[package]]
@@ -7647,7 +7562,7 @@ name = "retargeting"
 version = "0.0.0"
 dependencies = [
  "bevy",
- "bevy_animation_graph 0.11.0",
+ "bevy_animation_graph",
 ]
 
 [[package]]
@@ -7775,7 +7690,7 @@ name = "root_motion"
 version = "0.0.0"
 dependencies = [
  "bevy",
- "bevy_animation_graph 0.11.0",
+ "bevy_animation_graph",
 ]
 
 [[package]]

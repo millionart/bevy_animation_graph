@@ -109,7 +109,7 @@ fn fit_panel(
         })
     });
     camera.0.is_active = bounds.is_some();
-    camera.1.run_manually = bounds.is_none();
+    camera.1.capture_pointer_input = bounds.is_some();
     camera.0.viewport = bounds;
 }
 

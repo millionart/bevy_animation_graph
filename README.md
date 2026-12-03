@@ -17,7 +17,7 @@ _Editor crate:_
 
 ## Jackdaw
 
-A Jackdaw v0.20.2 host can depend on the `jackdaw_animation_graph_editor` crate in this fork and register `AnimationGraphExtension` with `ExtensionAppExt::register_extension`. Register the game's node types on the same app. Choose **Tools → Open Animation Graph** for a project `.animgraph.ron` or `.fsm.ron`. Select a node to edit it, then use the platform save shortcut and confirm its destination.
+A Jackdaw v0.20.2 host can depend on the `bevy_animation_graph_editor` crate with its `jackdaw` feature in this fork and register `AnimationGraphExtension` with `ExtensionAppExt::register_extension`. Register the game's node types on the same app. Choose **Tools → Open Animation Graph** for a project `.animgraph.ron` or `.fsm.ron`. Select a node to edit it, then use the platform save shortcut and confirm its destination.
 
 
 ## Motivation

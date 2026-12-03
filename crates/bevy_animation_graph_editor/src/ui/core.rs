@@ -40,12 +40,13 @@ pub fn setup_ui(
 }
 
 pub fn show_ui_system(world: &mut World) {
-    let Ok(egui_context) = world
-        .query_filtered::<&mut EguiContext, With<UiCamera>>()
+    let Ok((egui_context, camera)) = world
+        .query_filtered::<(&mut EguiContext, &Camera), With<UiCamera>>()
         .single(world)
     else {
         return;
     };
+    if !camera.is_active { return; }
     let mut egui_context = egui_context.clone();
 
     let mut command_queue = CommandQueue::default();

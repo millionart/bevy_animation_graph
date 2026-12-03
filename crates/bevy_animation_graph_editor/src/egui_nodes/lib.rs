@@ -244,6 +244,8 @@ impl NodesContext {
 
             self.nodes = std::mem::take(&mut self.frame_state.nodes_tmp);
             self.pins = std::mem::take(&mut self.frame_state.pins_tmp);
+            self.links.retain(|_, link| self.pins.contains_key(&link.spec.start_pin_index)
+                && self.pins.contains_key(&link.spec.end_pin_index));
         }
 
         let response = ui.interact(
