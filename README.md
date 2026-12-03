@@ -15,6 +15,11 @@ _Editor crate:_
 > [migration guide](https://mbrea-c.github.io/bevy_animation_graph/migration_guides/0.8_to_0.9.html)
 > for upgrading.
 
+## Jackdaw
+
+A Jackdaw v0.20.2 host can depend on the `jackdaw_animation_graph_editor` crate in this fork and register `AnimationGraphExtension` with `ExtensionAppExt::register_extension`. Register the game's node types on the same app. Choose **Tools → Open Animation Graph** for a project `.animgraph.ron` or `.fsm.ron`. Select a node to edit it, then use the platform save shortcut and confirm its destination.
+
+
 ## Motivation
 
 Animation graphs are an essential tool for managing the complexity present in

@@ -125,9 +125,10 @@ fn select_loaded(pending: Option<Res<Opening>>, server: Res<AssetServer>, mut co
         Opening::Graph(handle) => (handle.id().untyped(), InspectorSelection::ActiveGraph),
         Opening::Fsm(handle) => (handle.id().untyped(), InspectorSelection::ActiveFsm),
     };
-    match server.load_state(id) {
-        bevy::asset::LoadState::Failed(err) => error!("Cannot open animation document: {err}"),
-        bevy::asset::LoadState::Loaded => {
+    use bevy::asset::{LoadState, RecursiveDependencyLoadState};
+    match (server.load_state(id), server.recursive_dependency_load_state(id)) {
+        (LoadState::Failed(err), _) | (_, RecursiveDependencyLoadState::Failed(err)) => error!("Cannot open animation document: {err}"),
+        (LoadState::Loaded, RecursiveDependencyLoadState::Loaded) => {
             match &*pending {
                 Opening::Graph(handle) => commands.trigger(SetActiveGraph {
                     new: ActiveGraph {

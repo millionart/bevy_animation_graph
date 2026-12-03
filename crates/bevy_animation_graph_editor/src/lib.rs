@@ -3,7 +3,7 @@ mod jackdaw;
 #[cfg(feature = "jackdaw")]
 pub use jackdaw::AnimationGraphExtension;
 #[cfg(feature = "jackdaw")]
-pub use ui::{actions::{graph::{GraphAction, RenameNode, handle_graph_action}, saving::{SaveGraph, handle_save_graph}}, state_management::global::active_graph::ActiveGraph};
+pub use ui::{actions::{graph::{EditNode, GraphAction, handle_graph_action}, saving::{SaveGraph, handle_save_graph}}, state_management::global::active_graph::ActiveGraph};
 
 mod egui_nodes;
 mod graph_show;
