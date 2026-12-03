@@ -6,7 +6,8 @@ use bevy::{
     platform::collections::HashMap,
     prelude::*,
 };
-use bevy_egui::{EguiContext, PrimaryEguiContext};
+use bevy_egui::EguiContext;
+use crate::UiCamera;
 use egui_dock::egui::Color32;
 use egui_notify::{Anchor, Toasts};
 
@@ -29,7 +30,7 @@ use crate::ui::{
 #[derive(Component)]
 pub struct HasLoadedImgLoaders;
 pub fn setup_ui(
-    mut egui_context: Query<(Entity, &mut EguiContext), Without<HasLoadedImgLoaders>>,
+    mut egui_context: Query<(Entity, &mut EguiContext), (With<UiCamera>, Without<HasLoadedImgLoaders>)>,
     mut commands: Commands,
 ) {
     for (entity, mut ctx) in &mut egui_context {
@@ -40,7 +41,7 @@ pub fn setup_ui(
 
 pub fn show_ui_system(world: &mut World) {
     let Ok(egui_context) = world
-        .query_filtered::<&mut EguiContext, With<PrimaryEguiContext>>()
+        .query_filtered::<&mut EguiContext, With<UiCamera>>()
         .single(world)
     else {
         return;

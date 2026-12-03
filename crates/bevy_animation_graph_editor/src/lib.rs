@@ -1,3 +1,10 @@
+#[cfg(feature = "jackdaw")]
+mod jackdaw;
+#[cfg(feature = "jackdaw")]
+pub use jackdaw::AnimationGraphExtension;
+#[cfg(feature = "jackdaw")]
+pub use ui::{actions::{graph::{GraphAction, RenameNode, handle_graph_action}, saving::{SaveGraph, handle_save_graph}}, state_management::global::active_graph::ActiveGraph};
+
 mod egui_nodes;
 mod graph_show;
 mod icons;
@@ -9,7 +16,8 @@ use std::path::PathBuf;
 
 use bevy::{camera::visibility::RenderLayers, prelude::*};
 use bevy_animation_graph::AnimationGraphPlugin;
-use bevy_egui::{EguiPlugin, EguiPrimaryContextPass};
+use bevy_egui::{EguiPlugin, EguiSchedule};
+use bevy::ecs::schedule::ScheduleLabel;
 use bevy_inspector_egui::{DefaultInspectorConfigPlugin, bevy_egui};
 use clap::Parser;
 use graph_show::GraphIndicesMap;
@@ -68,15 +76,25 @@ impl Plugin for AnimationGraphEditorPlugin {
                         ..Default::default()
                     }),
             )
-            .add_plugins(EguiPlugin::default())
-            .add_plugins(AnimationGraphPlugin::from_physics_schedule(FixedPostUpdate))
+            .insert_resource(cli);
+        install_editor(app, true);
+        app.add_plugins(ScannerPlugin);
+    }
+}
+
+fn install_editor(app: &mut App, standalone: bool) {
+        if !app.is_plugin_added::<EguiPlugin>() { app.add_plugins(EguiPlugin::default()); }
+        if !app.is_plugin_added::<AnimationGraphPlugin>() {
+            app.add_plugins(AnimationGraphPlugin::from_physics_schedule(FixedPostUpdate));
+        }
+        app
             .add_plugins(DefaultInspectorConfigPlugin)
-            .add_plugins(BetterInspectorPlugin)
-            // .add_plugins(bevy_inspector_egui::quick::WorldInspectorPlugin::new())
-            .add_plugins(ScannerPlugin);
+            .add_plugins(BetterInspectorPlugin);
 
         #[cfg(feature = "physics_avian")]
-        app.add_plugins(avian3d::prelude::PhysicsPlugins::new(FixedPostUpdate));
+        if standalone {
+            app.add_plugins(avian3d::prelude::PhysicsPlugins::new(FixedPostUpdate));
+        }
 
         UiState::init(app.world_mut());
 
@@ -91,15 +109,14 @@ impl Plugin for AnimationGraphEditorPlugin {
             .insert_resource(GraphIndicesMap::default())
             .insert_resource(ClipPreviewScenes::default())
             .insert_resource(NodePreviewScenes::default())
-            .insert_resource(reflect_widget_registry)
-            .insert_resource(cli);
+            .insert_resource(reflect_widget_registry);
 
         register_node_editables(app);
 
-        app.add_systems(Startup, setup);
+        if standalone { app.add_systems(Startup, setup); }
 
         app.add_systems(
-            EguiPrimaryContextPass,
+            UiCamera,
             (
                 ui::setup_ui,
                 ui::show_ui_system,
@@ -110,16 +127,16 @@ impl Plugin for AnimationGraphEditorPlugin {
             )
                 .chain(),
         );
-    }
 }
 
-#[derive(Component)]
+#[derive(Component, ScheduleLabel, Clone, Debug, PartialEq, Eq, Hash)]
 struct UiCamera;
-pub fn setup(mut commands: Commands) {
+pub fn setup(mut commands: Commands, mut settings: ResMut<bevy_egui::EguiGlobalSettings>) {
+    settings.auto_create_primary_context = false;
     commands.spawn((
         Camera2d,
         UiCamera,
-        bevy_egui::PrimaryEguiContext,
+        EguiSchedule::new(UiCamera),
         RenderLayers::none(),
     ));
 }

@@ -1,0 +1,47 @@
+[package]
+name = "jackdaw_animation_graph_editor"
+version = { workspace = true }
+edition = { workspace = true }
+license = { workspace = true }
+readme = { workspace = true }
+repository = { workspace = true }
+description = "Animation graph editor for the Bevy game engine"
+keywords = ["bevy", "animation", "gamedev", "editor", "graph"]
+
+# This integration shares the host game's pinned node types, including third-party nodes.
+[lib]
+path = "../bevy_animation_graph_editor/src/lib.rs"
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+jackdaw_extension = { git = "https://github.com/jbuehler23/jackdaw", tag = "v0.20.2", optional = true }
+jackdaw_editor_core = { git = "https://github.com/jbuehler23/jackdaw", tag = "v0.20.2", default-features = false, optional = true }
+rfd = { version = "0.17", optional = true }
+bevy = { workspace = true, features = [
+    "file_watcher",
+    "wayland",
+    "reflect_documentation",
+] }
+ron = { workspace = true }
+derivative = "2.2.0"
+bevy_animation_graph = { git = "https://github.com/millionart/bevy_animation_graph", rev = "8f181283d13f713929ad73bd95274975d8a537c1" }
+clap = { version = "4.4.18", features = ["derive"] }
+serde = { workspace = true }
+
+egui_dock = { workspace = true }
+egui-notify = { workspace = true }
+egui = { workspace = true }
+egui_extras = { workspace = true }
+bevy_egui = { workspace = true }
+bevy-inspector-egui = { workspace = true }
+avian3d = { workspace = true, optional = true }
+
+rand = { workspace = true }
+uuid = { version = "1.16.0", features = ["v4"] }
+bitflags = "2.10.0"
+
+[features]
+jackdaw = ["dep:jackdaw_extension", "dep:jackdaw_editor_core", "dep:rfd"]
+jdext = ["jackdaw"]
+default = ["jackdaw", "physics_avian"]
+physics_avian = ["dep:avian3d", "bevy_animation_graph/physics_avian"]
