@@ -124,7 +124,7 @@ impl UiState {
             queue.actions.push(EditorAction::View(view_action));
         }
 
-        if ui.input(|i| i.modifiers.ctrl && i.key_pressed(egui::Key::S)) {
+        if ui.input(|i| (i.modifiers.command || i.modifiers.ctrl) && i.key_pressed(egui::Key::S)) {
             queue
                 .actions
                 .push(EditorAction::Save(SaveAction::RequestMultiple));
