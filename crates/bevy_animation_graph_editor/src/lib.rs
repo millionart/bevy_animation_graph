@@ -3,7 +3,14 @@ mod jackdaw;
 #[cfg(feature = "jackdaw")]
 pub use jackdaw::AnimationGraphExtension;
 #[cfg(feature = "jackdaw")]
-pub use ui::{actions::{graph::{EditNode, GraphAction, handle_graph_action}, saving::{SaveGraph, handle_save_graph}}, state_management::global::active_graph::ActiveGraph};
+pub use ui::{actions::{graph::{EditNode, GraphAction, handle_graph_action}, saving::SaveGraph}, state_management::global::active_graph::ActiveGraph};
+
+/// Save an edited graph through the same serializer as the dock's Save dialog.
+#[cfg(feature = "jackdaw")]
+pub fn save_graph(world: &mut World, request: SaveGraph) -> bevy::prelude::Result {
+    world.run_system_cached_with(ui::actions::saving::handle_save_graph, request)?;
+    Ok(())
+}
 
 mod egui_nodes;
 mod graph_show;
